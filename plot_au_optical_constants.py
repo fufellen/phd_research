@@ -20,6 +20,7 @@ import argparse
 from pathlib import Path
 
 import matplotlib.pyplot as plt
+from matplotlib.widgets import Button
 
 
 DEFAULT_DATA_FILE = Path(
@@ -76,8 +77,9 @@ def plot_optical_constants(
     n_imag: list[float],
     output_file: Path,
     show_plot: bool,
+    save_on_start: bool,
 ) -> None:
-    """Plot n' and n'' versus wavelength and save the figure."""
+    """Plot n' and n'' versus wavelength and optionally save the figure."""
     fig, ax = plt.subplots(figsize=(9, 5.5), dpi=150)
 
     ax.plot(wavelengths_um, n_real, marker="o", linewidth=1.8, markersize=4, label=r"$n'$")
@@ -89,9 +91,19 @@ def plot_optical_constants(
     ax.grid(True, which="both", alpha=0.3)
     ax.legend()
 
-    fig.tight_layout()
-    fig.savefig(output_file, bbox_inches="tight")
-    print(f"Saved plot to: {output_file}")
+    fig.subplots_adjust(bottom=0.18)
+
+    def save_current_figure(_event: object | None = None) -> None:
+        fig.savefig(output_file, bbox_inches="tight")
+        print(f"Saved plot to: {output_file}")
+
+    save_button_axes = fig.add_axes((0.78, 0.035, 0.18, 0.07))
+    save_button = Button(save_button_axes, "Save PNG")
+    save_button.on_clicked(save_current_figure)
+    setattr(fig, "_save_button", save_button)
+
+    if save_on_start:
+        save_current_figure()
 
     if show_plot:
         plt.show()
@@ -118,6 +130,11 @@ def parse_args() -> argparse.Namespace:
         action="store_true",
         help="Save the plot without opening an interactive window.",
     )
+    parser.add_argument(
+        "--save-on-start",
+        action="store_true",
+        help="Save the plot immediately when the script starts.",
+    )
     return parser.parse_args()
 
 
@@ -130,6 +147,7 @@ def main() -> None:
         n_imag=n_imag,
         output_file=args.output,
         show_plot=not args.no_show,
+        save_on_start=args.save_on_start or args.no_show,
     )
 
 
