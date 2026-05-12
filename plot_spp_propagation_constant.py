@@ -63,10 +63,24 @@ def calculate_spp_propagation_constant(
     return n_eff_spp, beta_spp
 
 
+def calculate_dielectric_light_line(
+    wavelengths_um: list[float],
+    epsilon_d: float = DEFAULT_DIELECTRIC_EPSILON,
+) -> tuple[list[float], list[float]]:
+    """Calculate dielectric light line beta = k0 * sqrt(epsilon_d) in 1/um."""
+    n_d = math.sqrt(epsilon_d)
+    beta_light_line = [(2 * math.pi / wavelength_um) * n_d for wavelength_um in wavelengths_um]
+    n_eff_light_line = [n_d for _ in wavelengths_um]
+
+    return beta_light_line, n_eff_light_line
+
+
 def plot_spp_propagation_constant(
     wavelengths_um: list[float],
     n_eff_spp: list[complex],
     beta_spp: list[complex],
+    beta_light_line: list[float],
+    n_eff_light_line: list[float],
     epsilon_d: float,
     output_file: Path,
     show_plot: bool,
@@ -82,6 +96,7 @@ def plot_spp_propagation_constant(
 
     ax_beta.plot(wavelengths_um, beta_real, marker="^", linewidth=1.8, markersize=4, label=r"Re($\beta$)")
     ax_beta.plot(wavelengths_um, beta_imag, marker="v", linewidth=1.8, markersize=4, label=r"Im($\beta$)")
+    ax_beta.plot(wavelengths_um, beta_light_line, color="black", linestyle=":", linewidth=2.0, label=r"Dielectric light line $k_0 n_d$")
     ax_beta.set_title(rf"SPP propagation constant, $\varepsilon_d = {epsilon_d:g}$")
     ax_beta.set_xlabel(r"Wavelength $\lambda$, $\mu$m")
     ax_beta.set_ylabel(r"$\beta$, $\mu$m$^{-1}$")
@@ -91,6 +106,7 @@ def plot_spp_propagation_constant(
     ax_neff = ax_beta.twinx()
     ax_neff.plot(wavelengths_um, n_eff_real, linestyle="--", color="tab:green", alpha=0.75, label=r"Re($n_{eff,SPP}$)")
     ax_neff.plot(wavelengths_um, n_eff_imag, linestyle="--", color="tab:red", alpha=0.75, label=r"Im($n_{eff,SPP}$)")
+    ax_neff.plot(wavelengths_um, n_eff_light_line, color="gray", linestyle=":", alpha=0.75, label=r"$n_d = \sqrt{\varepsilon_d}$")
     ax_neff.set_ylabel(r"$n_{eff,SPP}$")
     ax_neff.legend(loc="upper right")
 
@@ -154,10 +170,16 @@ def main() -> None:
         n_imag=n_imag,
         epsilon_d=args.epsilon_d,
     )
+    beta_light_line, n_eff_light_line = calculate_dielectric_light_line(
+        wavelengths_um=wavelengths_um,
+        epsilon_d=args.epsilon_d,
+    )
     plot_spp_propagation_constant(
         wavelengths_um=wavelengths_um,
         n_eff_spp=n_eff_spp,
         beta_spp=beta_spp,
+        beta_light_line=beta_light_line,
+        n_eff_light_line=n_eff_light_line,
         epsilon_d=args.epsilon_d,
         output_file=args.output,
         show_plot=not args.no_show,
